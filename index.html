@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CloudScope</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    color-scheme: light;
+    --field: #eef2f6; --bar: #ffffff; --line: #d3dbe4; --ink: #142130; --steel: #56697c;
+    --accent: #1f74b8; --tab-on: #e3eef8; --stale: #c62f35; --fresh: #2f7d4f;
+    --bar-h: 64px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --field: #111a25; --bar: #141f2b; --line: #2a3746; --ink: #e8eef3; --steel: #8fa3b6;
+      --accent: #5aa9e6; --tab-on: #1d2e40; --stale: #ff6b70; --fresh: #5fcf8e;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --field: #111a25; --bar: #141f2b; --line: #2a3746; --ink: #e8eef3; --steel: #8fa3b6;
+    --accent: #5aa9e6; --tab-on: #1d2e40; --stale: #ff6b70; --fresh: #5fcf8e;
+  }
+  :root { box-sizing: border-box; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+  *, *::before, *::after { box-sizing: inherit; }
+  html, body { height: 100%; margin: 0; }
+  body { background: var(--field); color: var(--ink); font: 14px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+         display: flex; flex-direction: column; }
+  header { display: flex; align-items: stretch; gap: 20px; min-height: var(--bar-h); padding: 0 16px;
+           background: var(--bar); border-bottom: 1px solid var(--line); }
+  .mark { align-self: center; font-family: "Barlow Condensed", "Arial Narrow", "Roboto Condensed", sans-serif;
+          font-weight: 700; font-size: 30px; letter-spacing: .01em; line-height: 1; white-space: nowrap; margin-right: auto; }
+  .mark small { display: block; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-weight: 400;
+                font-size: 12px; color: var(--steel); letter-spacing: 0; margin-top: 3px; }
+  [role="tablist"] { display: flex; gap: 2px; }
+  [role="tab"] { appearance: none; border: 0; background: transparent; color: var(--ink); cursor: pointer;
+                 padding: 10px 16px 9px; text-align: left; border-bottom: 3px solid transparent; font: inherit; min-width: 150px; }
+  [role="tab"] b { display: block; font-size: 15px; font-weight: 600; }
+  [role="tab"] span { display: block; font-size: 12px; color: var(--steel); margin-top: 2px; white-space: nowrap; }
+  [role="tab"][aria-selected="true"] { background: var(--tab-on); border-bottom-color: var(--accent); }
+  [role="tab"]:hover { background: var(--tab-on); }
+  [role="tab"]:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .stale { color: var(--stale) !important; } .fresh { color: var(--fresh) !important; }
+  main { flex: 1; position: relative; min-height: 0; }
+  .pane { position: absolute; inset: 0; display: none; }
+  .pane.on { display: block; }
+  iframe { width: 100%; height: 100%; border: 0; display: block; background: var(--field); }
+  .own { position: absolute; right: 14px; bottom: 10px; font-size: 12px; color: var(--steel); background: var(--bar);
+         border: 1px solid var(--line); border-radius: 4px; padding: 3px 8px; text-decoration: none; opacity: .85; }
+  .own:hover { color: var(--ink); opacity: 1; }
+  @media (max-width: 760px) {
+    header { flex-wrap: wrap; gap: 6px; padding: 8px 10px 0; }
+    .mark { font-size: 24px; } .mark small { display: none; }
+    [role="tablist"] { width: 100%; }
+    [role="tab"] { flex: 1; min-width: 0; padding: 8px 8px 7px; }
+    [role="tab"] span { white-space: normal; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="mark">CloudScope<small>Lightning launch commit criteria from radar, Cape Canaveral</small></div>
+  <div role="tablist" aria-label="CloudScope views">
+    <button role="tab" id="tab-live" aria-controls="pane-live" data-key="live"><b>Live</b><span id="st-live">KMLB hybrid</span></button>
+    <button role="tab" id="tab-climatology" aria-controls="pane-climatology" data-key="climatology"><b>Climatology</b><span id="st-climatology">KMLB hybrid</span></button>
+    <button role="tab" id="tab-cases" aria-controls="pane-cases" data-key="cases"><b>Case studies</b><span id="st-cases">Countdowns vs LWO logs</span></button>
+  </div>
+</header>
+<main>
+  <section class="pane" id="pane-live" role="tabpanel" aria-labelledby="tab-live"></section>
+  <section class="pane" id="pane-climatology" role="tabpanel" aria-labelledby="tab-climatology"></section>
+  <section class="pane" id="pane-cases" role="tabpanel" aria-labelledby="tab-cases"></section>
+</main>
+<script>
+"use strict";
+// Where each view lives. All are on this same github.io host, so the hub can read their data.
+const VIEWS = {
+  live: {url: "/kmlb_cloudscope_live/", title: "Live"},
+  climatology: {url: "/kmlb_cloudscope_climo/", title: "Climatology"},
+  cases: {url: "/cloudscope_cases/", title: "Case studies"},
+};
+const STALE_MIN = 20;                     // the live radar is called stale after this many minutes
+const $ = id => document.getElementById(id);
+const tabs = [...document.querySelectorAll('[role="tab"]')];
+
+function utcMs(s) {                       // "2026-10-27T17:04:00Z" or naive UTC -> ms
+  s = String(s || "").trim().replace(" ", "T");
+  return Date.parse(/[zZ]|[+-]\d\d:?\d\d$/.test(s) ? s : s + "Z");
+}
+function liveLine(validIso, now) {
+  const t = utcMs(validIso);
+  if (!isFinite(t)) return {text: "KMLB hybrid", cls: ""};
+  const age = Math.max(0, Math.round((now - t) / 60000));
+  const hhmm = new Date(t).toISOString().slice(11, 16);
+  const ageTxt = age < 120 ? `${age} min old` : `${Math.round(age / 60)} h old`;
+  return {text: `Radar ${hhmm}Z, ${ageTxt}`, cls: age > STALE_MIN ? "stale" : "fresh"};
+}
+
+function periodText([a, b]) {             // the climatology's end date is exclusive (2026-01-01)
+  const mon = ms => new Date(ms).toLocaleString("en-US", {month: "short", year: "numeric", timeZone: "UTC"});
+  return `${mon(utcMs(a))} – ${mon(utcMs(b) - 86400000)}`;
+}
+
+function select(key, focus) {
+  if (!VIEWS[key]) key = "live";
+  for (const t of tabs) {
+    const on = t.dataset.key === key;
+    t.setAttribute("aria-selected", on); t.tabIndex = on ? 0 : -1;
+    $("pane-" + t.dataset.key).classList.toggle("on", on);
+    if (on && focus) t.focus();
+  }
+  const pane = $("pane-" + key);
+  if (!pane.querySelector("iframe")) {    // load each view the first time it is opened, then keep it
+    const f = document.createElement("iframe");
+    f.src = VIEWS[key].url; f.title = `CloudScope ${VIEWS[key].title}`; f.loading = "eager";
+    const a = document.createElement("a");
+    a.className = "own"; a.href = VIEWS[key].url; a.target = "_blank"; a.rel = "noopener";
+    a.textContent = "Open in its own tab";
+    pane.append(f, a);
+  }
+  document.title = `CloudScope · ${VIEWS[key].title}`;
+  if (location.hash.slice(1) !== key) history.replaceState(null, "", "#" + key);
+}
+tabs.forEach((t, i) => {
+  t.onclick = () => select(t.dataset.key);
+  t.onkeydown = e => {
+    const d = {ArrowRight: 1, ArrowLeft: -1}[e.key];
+    if (d) { e.preventDefault(); select(tabs[(i + d + tabs.length) % tabs.length].dataset.key, true); }
+    if (e.key === "Home") { e.preventDefault(); select(tabs[0].dataset.key, true); }
+    if (e.key === "End") { e.preventDefault(); select(tabs[tabs.length - 1].dataset.key, true); }
+  };
+});
+addEventListener("hashchange", () => select(location.hash.slice(1)));
+
+async function getJSON(u) { const r = await fetch(u + (u.includes("?") ? "&" : "?") + Date.now()); if (!r.ok) throw new Error(r.status); return r.json(); }
+async function refreshLive() {
+  try {
+    const m = await getJSON(VIEWS.live.url + "manifest.json");
+    const l = liveLine(m.valid, Date.now()); const el = $("st-live");
+    el.textContent = l.text; el.className = l.cls;
+  } catch (e) { $("st-live").textContent = "KMLB hybrid"; }
+}
+async function refreshStatic() {
+  try {
+    const c = await getJSON(VIEWS.climatology.url + "climo.json");
+    if (c.period) $("st-climatology").textContent = `KMLB hybrid, ${periodText(c.period)}`;
+  } catch (e) { /* keep the default line */ }
+  try {
+    const x = await getJSON(VIEWS.cases.url + "data/index.json");
+    $("st-cases").textContent = `${x.cases.length} countdowns vs LWO logs`;
+  } catch (e) { /* keep the default line */ }
+}
+select(location.hash.slice(1) || "live");
+refreshLive(); refreshStatic();
+setInterval(refreshLive, 60000);
+if (typeof module !== "undefined") module.exports = {liveLine, utcMs, periodText};
+</script>
+</body>
+</html>
