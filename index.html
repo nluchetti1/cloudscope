@@ -69,20 +69,26 @@
     <button role="tab" id="tab-live" aria-controls="pane-live" data-key="live"><b>Live</b><span id="st-live">KMLB hybrid</span></button>
     <button role="tab" id="tab-climatology" aria-controls="pane-climatology" data-key="climatology"><b>Climatology</b><span id="st-climatology">KMLB hybrid</span></button>
     <button role="tab" id="tab-cases" aria-controls="pane-cases" data-key="cases"><b>Case studies</b><span id="st-cases">Countdowns vs LWO logs</span></button>
+    <button role="tab" id="tab-wsr" aria-controls="pane-wsr" data-key="wsr"><b>WSR radar</b><span id="st-wsr">LLCC Radar Workbench</span></button>
   </div>
 </header>
 <main>
   <section class="pane" id="pane-live" role="tabpanel" aria-labelledby="tab-live"></section>
   <section class="pane" id="pane-climatology" role="tabpanel" aria-labelledby="tab-climatology"></section>
   <section class="pane" id="pane-cases" role="tabpanel" aria-labelledby="tab-cases"></section>
+  <section class="pane" id="pane-wsr" role="tabpanel" aria-labelledby="tab-wsr"></section>
 </main>
 <script>
 "use strict";
-// Where each view lives. All are on this same github.io host, so the hub can read their data.
+// Where each view lives. The first three are on this same github.io host, so the hub can read their
+// data. The WSR radar tab is a coworker's page on another host: it is only shown, never read, and
+// keeps running from its own repo (its relay settings, its updates).
 const VIEWS = {
   live: {url: "/kmlb_cloudscope_live/", title: "Live"},
   climatology: {url: "/kmlb_cloudscope_climo/", title: "Climatology"},
   cases: {url: "/cloudscope_cases/", title: "Case studies"},
+  wsr: {url: "https://cyclonecizek.github.io/EasternRange-Radar-Viewer/", title: "WSR radar",
+        allow: "fullscreen; clipboard-read; clipboard-write"},
 };
 const STALE_MIN = 20;                     // the live radar is called stale after this many minutes
 const $ = id => document.getElementById(id);
@@ -118,6 +124,7 @@ function select(key, focus) {
   if (!pane.querySelector("iframe")) {    // load each view the first time it is opened, then keep it
     const f = document.createElement("iframe");
     f.src = VIEWS[key].url; f.title = `CloudScope ${VIEWS[key].title}`; f.loading = "eager";
+    if (VIEWS[key].allow) { f.allow = VIEWS[key].allow; f.allowFullscreen = true; }
     const a = document.createElement("a");
     a.className = "own"; a.href = VIEWS[key].url; a.target = "_blank"; a.rel = "noopener";
     a.textContent = "Open in its own tab";
